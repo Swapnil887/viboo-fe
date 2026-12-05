@@ -26,15 +26,15 @@ export default function HeroBanner() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button className="h-12 rounded-full bg-[#B77950] px-7 text-sm font-semibold text-white hover:bg-[#96613F]">
-              <Link href="/collections">
+            <Button className="h-12 rounded-full fl bg-[#B77950] px-7 text-sm font-semibold text-white hover:bg-[#96613F]">
+              <Link href="/clothing">
                 Shop Collection
-                <ArrowRight className="ml-2 h-4 w-4" />
+                {/* <ArrowRight className="ml-2 h-4 w-4" /> */}
               </Link>
             </Button>
 
             <Link
-              href="/new-arrivals"
+              href="/clothing"
               className="text-sm font-semibold text-[#55483F] underline underline-offset-4 transition hover:text-[#B77950]"
             >
               Explore New Arrivals

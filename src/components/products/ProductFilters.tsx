@@ -1,171 +1,221 @@
+
 "use client";
 
 import { useState } from "react";
-import { ProductFilter } from "@/types/product";
 
-export type AppliedFilters = {
+interface AttributeValue {
+  id: string;
+  attributeId: string;
+  value: string;
+  slug: string;
+  sortOrder: number;
+}
+
+interface ProductAttribute {
+  id: string;
+  name: string;
+  slug: string;
+  dataType: "TEXT" | "BOOLEAN" | "NUMBER";
+  isFilterable: boolean;
+  isSearchable: boolean;
+  isActive: boolean;
+  values: AttributeValue[];
+}
+
+export interface AppliedFilters {
   attributes: Record<string, string[]>;
   minPrice: string;
   maxPrice: string;
-};
+}
 
 interface Props {
-  filters?: ProductFilter[] | null;
+  filters: ProductAttribute[];
   onApply: (filters: AppliedFilters) => void;
 }
 
-export default function ProductFilters({ filters, onApply }: Props) {
-  const [selectedValues, setSelectedValues] = useState<
-    Record<string, string[]>
-  >({});
-
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-
-  console.log(filters);
-
-  // Safely prepare filter data
-  const availableFilters = (filters ?? []).filter(
-    (filter) =>
-      filter &&
-      filter.isFilterable === true &&
-      filter.dataType === "SELECT" &&
-      Array.isArray(filter.values) &&
-      filter.values.some(
-        (value) => value && value.id && value.slug && value.value,
-      ),
-  );
-
-  console.log(availableFilters, "availabllefilters");
-
-  const handleCheckbox = (attributeSlug: string, valueSlug: string) => {
-    setSelectedValues((previous) => {
-      const current = previous[attributeSlug] ?? [];
-
-      const updated = current.includes(valueSlug)
-        ? current.filter((value) => value !== valueSlug)
-        : [...current, valueSlug];
-
-      return {
-        ...previous,
-        [attributeSlug]: updated,
-      };
-    });
-  };
-
-  const clearFilters = () => {
-    setSelectedValues({});
-    setMinPrice("");
-    setMaxPrice("");
-
-    onApply({
+export default function ProductFilters({
+  filters,
+  onApply,
+}: Props) {
+  const [selectedFilters, setSelectedFilters] =
+    useState<AppliedFilters>({
       attributes: {},
       minPrice: "",
       maxPrice: "",
     });
-  };
 
-  const applyFilters = () => {
-    // Remove empty attribute selections
-    const attributes = Object.fromEntries(
-      Object.entries(selectedValues).filter(([, values]) => values.length > 0),
-    );
+  // Handle attribute selection
+  const handleAttributeChange = (
+    attributeSlug: string,
+    valueSlug: string
+  ) => {
+    setSelectedFilters((prev) => {
+      const currentValues =
+        prev.attributes[attributeSlug] || [];
 
-    onApply({
-      attributes,
-      minPrice,
-      maxPrice,
+      const updatedValues = currentValues.includes(valueSlug)
+        ? currentValues.filter((value) => value !== valueSlug)
+        : [...currentValues, valueSlug];
+
+      const updatedAttributes = { ...prev.attributes };
+
+      if (updatedValues.length > 0) {
+        updatedAttributes[attributeSlug] = updatedValues;
+      } else {
+        delete updatedAttributes[attributeSlug];
+      }
+
+      return {
+        ...prev,
+        attributes: updatedAttributes,
+      };
     });
   };
 
+  // Handle price changes
+  const handlePriceChange = (
+    field: "minPrice" | "maxPrice",
+    value: string
+  ) => {
+    setSelectedFilters((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  // Clear all filters
+  const handleClear = () => {
+    const emptyFilters: AppliedFilters = {
+      attributes: {},
+      minPrice: "",
+      maxPrice: "",
+    };
+
+    setSelectedFilters(emptyFilters);
+    onApply(emptyFilters);
+  };
+
+  // Apply filters
+  const handleApply = () => {
+    onApply(selectedFilters);
+  };
+
+  // Count selected filters
+  const selectedCount =
+    Object.values(selectedFilters.attributes).reduce(
+      (total, values) => total + values.length,
+      0
+    ) +
+    (selectedFilters.minPrice ? 1 : 0) +
+    (selectedFilters.maxPrice ? 1 : 0);
+
+  // Only show active and filterable attributes
+  const visibleFilters = filters.filter(
+    (attribute) =>
+      // attribute.isActive &&
+      // // attribute.isFilterable &&
+      attribute.values?.length > 0
+  );
+
   return (
-    <aside className="w-full">
+    <aside className="w-full rounded-lg border border-gray-200 bg-white p-4">
+
       {/* Header */}
-      <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">Filters</h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-lg font-bold text-gray-900">
+          Filters
+        </h2>
 
         <button
-          type="button"
-          onClick={clearFilters}
-          className="text-xs font-medium text-gray-500 hover:text-black"
+          onClick={handleClear}
+          className="text-sm font-medium text-red-600 hover:underline"
         >
-          Clear all
+          Clear All
         </button>
       </div>
 
       {/* Price Filter */}
-      <section className="border-b border-gray-200 py-5">
-        <h3 className="mb-4 text-sm font-semibold text-gray-900">
-          Price Range
+      <div className="border-b border-gray-200 py-4">
+        <h3 className="mb-3 font-semibold text-gray-900">
+          Price
         </h3>
 
-        <div className="flex items-center gap-2">
+        <div className="flex gap-3">
           <input
             type="number"
             min="0"
-            placeholder="Min"
-            value={minPrice}
-            onChange={(e) => setMinPrice(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            placeholder="Min Price"
+            value={selectedFilters.minPrice}
+            onChange={(e) =>
+              handlePriceChange("minPrice", e.target.value)
+            }
+            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-black"
           />
 
-          <span className="text-gray-400">-</span>
-
           <input
             type="number"
             min="0"
-            placeholder="Max"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            placeholder="Max Price"
+            value={selectedFilters.maxPrice}
+            onChange={(e) =>
+              handlePriceChange("maxPrice", e.target.value)
+            }
+            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-black"
           />
         </div>
-      </section>
+      </div>
 
       {/* Dynamic Attribute Filters */}
-      {availableFilters.map((filter) => {
-        const values = (filter.values ?? [])
-          .filter((value) => value && value.id && value.slug && value.value)
-          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      {visibleFilters.map((attribute) => (
+        <div
+          key={attribute.id}
+          className="border-b border-gray-200 py-4"
+        >
+          <h3 className="mb-3 font-semibold text-gray-900">
+            {attribute.name}
+          </h3>
 
-        if (values.length === 0) return null;
+          <div className="space-y-3">
+            {[...attribute.values]
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map((item) => {
+                const isChecked =
+                  selectedFilters.attributes[
+                    attribute.slug
+                  ]?.includes(item.slug) || false;
 
-        return (
-          <section key={filter.id} className="border-b border-gray-200 py-5">
-            <h3 className="mb-4 text-sm font-semibold text-gray-900">
-              {filter.name || "Other"}
-            </h3>
+                return (
+                  <label
+                    key={item.id}
+                    className="flex cursor-pointer items-center gap-3 text-sm text-gray-700"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() =>
+                        handleAttributeChange(
+                          attribute.slug,
+                          item.slug
+                        )
+                      }
+                      className="h-4 w-4 rounded border-gray-300 accent-black"
+                    />
 
-            <div className="max-h-56 space-y-3 overflow-y-auto">
-              {values.map((value) => (
-                <label
-                  key={value.id}
-                  className="flex cursor-pointer items-center gap-3 text-sm text-gray-600"
-                >
-                  <input
-                    type="checkbox"
-                    checked={(selectedValues[filter.slug] ?? []).includes(
-                      value.slug,
-                    )}
-                    onChange={() => handleCheckbox(filter.slug, value.slug)}
-                    className="h-4 w-4 rounded border-gray-300 accent-black"
-                  />
-
-                  <span>{value.value}</span>
-                </label>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+                    <span>{item.value}</span>
+                  </label>
+                );
+              })}
+          </div>
+        </div>
+      ))}
 
       {/* Apply Button */}
       <button
-        type="button"
-        onClick={applyFilters}
-        className="mt-6 w-full rounded-lg bg-black px-4 py-3 text-sm font-medium text-white transition hover:bg-gray-800"
+        onClick={handleApply}
+        className="mt-5 w-full rounded-md bg-black px-4 py-3 font-semibold text-white transition hover:bg-gray-800"
       >
         Apply Filters
+        {selectedCount > 0 && ` (${selectedCount})`}
       </button>
     </aside>
   );

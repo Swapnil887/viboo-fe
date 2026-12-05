@@ -3,6 +3,7 @@ import BrandForm from "@/components/admin/resource/BrandForm";
 import CategorPageForm from "@/components/admin/resource/CategoryForm";
 import ProductFormPage from "@/components/admin/resource/ProductFormPage";
 import ProductVariantFormPage from "@/components/admin/resource/ProductVariantFormPage";
+import GlobalMediaComponent from "@/components/Global/MediaComponent";
 
 export default async function ResourceDetailPage({
   params,
@@ -16,7 +17,6 @@ export default async function ResourceDetailPage({
       `${process.env.BACKEND_URL}/api/category?id=${id}`,
     );
     const resourceData = await fetchResourceData.json();
-    console.log("data", resourceData, "data");
 
     const categoryData = resourceData.data;
 
@@ -37,7 +37,6 @@ export default async function ResourceDetailPage({
       `${process.env.BACKEND_URL}/api/attributes?id=${id}`,
     );
     const resourceData = await fetchResourceData.json();
-    console.log("data", resourceData, "data");
 
     const categoryData = resourceData.data;
 
@@ -55,20 +54,40 @@ export default async function ResourceDetailPage({
     };
   }
 
+  if (id !== "create" && resources == "products") {
+    const fetchResourceData = await fetch(
+      `${process.env.BACKEND_URL}/api/products/${id}`,
+    );
+    const resourceData = await fetchResourceData.json();
+
+    const productData = resourceData.data;
+
+    formatedData = {
+     ...productData
+    };
+  }
+
+  // console.log("formatedData", formatedData.productAttributes, "formatedData");
+
   return (
-    <div className="p-6">
+    <div className=" flex p-2 justify-between ">
+      <div className="bg-blue-50 w-[50%]">
       <h1 className="text-2xl font-bold capitalize">Edit</h1>
       {resources == "category" ? (
         <CategorPageForm id={id} resourceData={formatedData} />
       ) : resources == "products" ? (
         <ProductFormPage id={id} resourceData={formatedData} />
-      ) : resources == "attributes" ? (
+      ) : resources == "attribute" ? (
         <AttributeFormPage id={id} resourceData={formatedData} />
       ) : resources == "brand" ? (
         <BrandForm id={id} resourceData={formatedData} />
       ) : (
         <ProductVariantFormPage id={id} />
       )}
+      </div>
+      <div className=" w-[30%]">
+      <GlobalMediaComponent/>
+      </div>
     </div>
   );
 }

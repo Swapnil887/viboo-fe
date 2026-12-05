@@ -3,7 +3,6 @@ import Link from "next/link";
 
 const fetchResources = async (resources: String) => {
   try {
-    console.log(`${process.env.BACKEND_URL}/api/${resources}`);
     const resourceDataResponse = await fetch(
       resources == "product-variant"
         ? `${process.env.BACKEND_URL}/api/products/variant`
@@ -17,7 +16,6 @@ const fetchResources = async (resources: String) => {
       ? await resourceDataResponse?.json()
       : false;
 
-    console.log("resourceData", resourceData, "resourceData");
 
     if (resourceData && resourceData.success) {
       return resourceData;

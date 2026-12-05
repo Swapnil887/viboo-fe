@@ -20,6 +20,7 @@ export default function ProductFormPage({
       field_name: "name",
       field_label: "Product Name",
       input_type: "text",
+      inputValue: resourceData?.name ?? "",
       required: true,
       placeholder: "Enter product name",
       error_message: "Product name is required",
@@ -28,6 +29,7 @@ export default function ProductFormPage({
       field_name: "slug",
       field_label: "Slug",
       input_type: "text",
+      inputValue: resourceData?.slug ?? "",
       required: true,
       placeholder: "Enter product slug",
       error_message: "Product slug is required",
@@ -35,6 +37,7 @@ export default function ProductFormPage({
     {
       field_name: "description",
       field_label: "Description",
+      inputValue: resourceData?.description ?? "",
       input_type: "textarea",
       required: false,
       placeholder: "Enter product description",
@@ -43,6 +46,7 @@ export default function ProductFormPage({
       field_name: "productType",
       field_label: "Product Type",
       input_type: "select",
+      inputValue: resourceData?.productType ?? "",
       required: true,
       placeholder: "Select product type",
       options: [
@@ -54,6 +58,7 @@ export default function ProductFormPage({
       field_name: "status",
       field_label: "Status",
       input_type: "select",
+      inputValue: resourceData?.status ?? "",
       required: true,
       placeholder: "Select product status",
       options: [
@@ -66,6 +71,7 @@ export default function ProductFormPage({
       field_name: "isFeatured",
       field_label: "Featured Product",
       input_type: "select",
+      inputValue: resourceData?.isFeatured ? "true" : "false",
       required: true,
       placeholder: "Select featured status",
       options: [
@@ -77,6 +83,7 @@ export default function ProductFormPage({
       field_name: "brandId",
       field_label: "Brand",
       input_type: "select",
+      inputValue: resourceData?.brand?.id || "",
       required: false,
       placeholder: "Select brand",
       options: [],
@@ -86,6 +93,7 @@ export default function ProductFormPage({
       field_label: "Category",
       input_type: "multi select",
       required: false,
+      inputValue: resourceData?.categories?.map((item: any) => item?.categoryId ?? "") || [],
       placeholder: "Select category",
       options: [],
     },
@@ -96,15 +104,18 @@ export default function ProductFormPage({
       dependsOn: "categoryIds",
       required: false,
       placeholder: "Select Product Category",
+      inputValue: resourceData?.productAttributes?.map((item: any) => 
+          item.attributeValueId
+          
+      ) || [],
       options: [],
-      fetchOptions: async (countryValues: any) => {
+      fetchOptions: async (categoryIds: any) => {
         const fetchCategoryAttributeData = await fetch(
-          `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/categories?categoryIds=${countryValues.join(",")}`,
+          `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/categories?categoryIds=${categoryIds.join(",")}`,
+          
         );
 
         const CategoryAttributeData = await fetchCategoryAttributeData.json();
-
-        console.log("CategoryAttributeData", CategoryAttributeData);
 
         const data = CategoryAttributeData.data.flatMap((ele: any) => {
           return ele.attribute.values.map((attributeValue: any) => ({
@@ -123,6 +134,18 @@ export default function ProductFormPage({
       input_type: "textarea",
       required: false,
       placeholder: "Select brand",
+      inputValue: resourceData?.productOptions ? JSON.stringify(resourceData?.productOptions.map((productOptions: any) => {
+        return {
+          name: productOptions.name,
+          slug: productOptions.slug,
+          values: productOptions.values.map((value: any) => {
+            return {
+              value: value.value,
+              slug: value.slug,
+            };
+          })
+        }
+      })) : "",
       options: [],
     },
   ]);
@@ -194,13 +217,11 @@ export default function ProductFormPage({
     try {
       const data: any = {};
 
-      console.log(formData);
 
       formData.forEach((ele: any) => {
         if (ele.name === "categoryIds") {
           data[ele.name] = ele.answer.split(",");
         } else if (ele.name === "attributes") {
-          console.log("**", ele.metadata);
           data[ele.name] = ele.metadata.map((attribute: any) => {
             return {
               attributeId: attribute.metadata.attributeId,
@@ -216,12 +237,16 @@ export default function ProductFormPage({
       data.isFeatured = data.isFeatured === "true";
 
       data.options = JSON.parse(data.options);
-      console.log("data", data);
+      const isCreate = id === "create";
+    
+      const url = isCreate
+        ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products`
+        : `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products/509a28c4-3eab-461e-97eb-8dfaa1eb0bf7`;
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products`,
+   url,
         {
-          method: "POST",
+          method: isCreate ? "POST" : "PATCH",
           headers: {
             "Content-Type": "application/json",
           },
@@ -236,7 +261,6 @@ export default function ProductFormPage({
         return false;
       }
 
-      console.log("Product created successfully:", result);
       alert("Product created successfully:");
 
       return true;

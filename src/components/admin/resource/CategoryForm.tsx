@@ -401,6 +401,13 @@ export default function CategorPageForm({
         placeholder: "Select attributes",
         options: options.attributes,
       },
+       {
+        field_name: "imageUrl",
+        field_label: "Select Image",
+        input_type: "text",
+        required: false,
+        placeholder: "Enter image URL",
+      },
     ],
     [resourceData, isCreate, options],
   );

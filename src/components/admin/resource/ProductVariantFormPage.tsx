@@ -118,6 +118,13 @@ export default function ProductVariantFormPage({ id }: { id: any }) {
         return data;
       },
     },
+     {
+      field_name: "images",
+      field_label: "Images",
+      input_type: "textarea",
+      required: true,
+      placeholder: "pass image json",
+    },
   ]);
 
   useEffect(() => {
@@ -214,18 +221,21 @@ export default function ProductVariantFormPage({ id }: { id: any }) {
 
       data.images = [
         {
-          imageUrl: "https://your-cdn.com/kids-hat-blue-front.jpg",
-          altText: "Kids blue cotton hat front view",
-          sortOrder: 0,
-          isPrimary: true,
+          "imageUrl": "https://viboo-media-storage.s3.ap-south-1.amazonaws.com/viboo/images/7fde26fc-1f68-4caa-822b-3be8b8bca474.png",
+          "altText": "Kids blue cotton hat front view",
+          "sortOrder": 0,
+          "isPrimary": true,
         },
         {
-          imageUrl: "https://your-cdn.com/kids-hat-blue-side.jpg",
-          altText: "Kids blue cotton hat side view",
-          sortOrder: 1,
-          isPrimary: false,
+          "imageUrl": "https://viboo-media-storage.s3.ap-south-1.amazonaws.com/viboo/images/product/girls-black-denim-jeans/GBDJ-V1/Swapnil_Techlyser_Certificate.png",
+          "altText": "Kids blue cotton hat side view",
+          "sortOrder": 1,
+          "isPrimary": false,
         },
-      ];
+      ]
+
+      // // console.log(data.images,"dfg")
+      // return
       const updatedData = {
         variants: [
           {
@@ -254,8 +264,8 @@ export default function ProductVariantFormPage({ id }: { id: any }) {
         ],
       };
 
-      console.log(updatedData, data.product);
-      //   return;
+      console.log(updatedData, updatedData);
+      
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products/${data.product}`,
         {
@@ -286,7 +296,7 @@ export default function ProductVariantFormPage({ id }: { id: any }) {
 
   return (
     <>
-      <div className="max-w-3xl mx-auto p-6 bg-white shadow-md rounded-lg my-10">
+      <div className="  bg-white shadow-md rounded-lg ">
         <GLobalForm
           title="Add New Product Variant"
           buttonText="Submit"

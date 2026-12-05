@@ -6,29 +6,90 @@ import ProductCard from "./ProductCard";
 import ProductFilters, { AppliedFilters } from "./ProductFilters";
 import ProductSorting from "./ProductSorting";
 import ProductVariantCard from "./ProductVariantCard";
+import Pagination from "../Global/Pagination";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 interface Props {
   products: Product[];
-  filters: ProductFilter[];
-  onApplyFilters: (filters: AppliedFilters) => void;
-  onSortChange?: (sort: string) => void;
+  filters: any;
   title?: string;
-  isProductVariant?:boolean
+  isProductVariant?: boolean;
+  paginationData?: {
+    currentPage: number;
+    totalPages: number;
+  };
 }
 
 export default function ProductListing({
   products,
   filters,
-  onApplyFilters = (a: any) => null,
-  onSortChange = (a: any) => null,
+  paginationData,
+
   title = "All Products",
-  isProductVariant=false
+  isProductVariant = false
 }: Props) {
   const [sort, setSort] = useState("newest");
 
+
+
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const onApplyFilters = (filters: AppliedFilters) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    // Handle attributes
+    if (filters.attributes && Object.keys(filters.attributes).length > 0) {
+      params.set("attributes", JSON.stringify(filters.attributes));
+    } else {
+      params.delete("attributes");
+    }
+
+    // Reset pagination when filters change
+    params.delete("page");
+
+    const queryString = params.toString();
+    const newUrl = queryString ? `${pathname}?${queryString}` : pathname;
+
+    // Avoid unnecessary navigation
+    const currentUrl = searchParams.toString()
+      ? `${pathname}?${searchParams.toString()}`
+      : pathname;
+
+    if (newUrl !== currentUrl) {
+      router.push(newUrl, { scroll: false });
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    // Validate page number
+    if (!Number.isInteger(page) || page < 1) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+
+    // Update only page parameter
+    if (page === 1) {
+      params.delete("page");
+    } else {
+      params.set("page", page.toString());
+    }
+
+    const queryString = params.toString();
+    const newUrl = queryString ? `${pathname}?${queryString}` : pathname;
+
+    const currentUrl = searchParams.toString()
+      ? `${pathname}?${searchParams.toString()}`
+      : pathname;
+
+    if (newUrl !== currentUrl) {
+      router.push(newUrl, { scroll: false });
+    }
+  };
+
   const handleSort = (value: string) => {
     setSort(value);
-    onSortChange?.(value);
+
   };
 
   return (
@@ -53,7 +114,6 @@ export default function ProductListing({
         <div className="flex flex-col gap-8 lg:flex-row">
           {/* Sidebar */}
           <div className="w-full shrink-0 lg:w-64">
-            {/* {JSON.stringify(filters)} */}
 
             <ProductFilters filters={filters} onApply={onApplyFilters} />
           </div>
@@ -69,20 +129,20 @@ export default function ProductListing({
                 Products
               </p>
 
-              <div className="flex items-center gap-2">
+              {/* <div className="flex items-center gap-2">
                 <span className="hidden text-sm text-gray-500 sm:block">
                   Sort by:
                 </span>
 
                 <ProductSorting value={sort} onChange={handleSort} />
-              </div>
+              </div> */}
             </div>
 
             {/* Product Grid */}
             {products.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-                {products.map((product) => (
-                  !isProductVariant?<ProductCard key={product.id} product={product} />:<ProductVariantCard key={product.id} variant={product}/>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-2 md:grid-cols-3 ">
+                {products.map((product:any) => (
+                  !isProductVariant ? <ProductCard key={product.id} product={product} /> : <ProductVariantCard key={product.id} variant={product} />
                 ))}
               </div>
             ) : (
@@ -99,6 +159,12 @@ export default function ProductListing({
           </div>
         </div>
       </div>
+
+      <Pagination
+        currentPage={paginationData?.currentPage || 1}
+        totalPages={paginationData?.totalPages || 7}
+        onPageChange={handlePageChange}
+      />
     </main>
   );
 }

@@ -47,7 +47,7 @@ export default function CategoryListing({ categories }: Props) {
                 </div>
 
                 <Link
-                  href={`/category/${category.slug}`}
+                  href={`/${category.slug}`}
                   className="text-sm font-medium text-gray-900 hover:underline"
                 >
                   View All →
@@ -59,7 +59,7 @@ export default function CategoryListing({ categories }: Props) {
                   {category.children.map((child) => (
                     <Link
                       key={child.id}
-                      href={`/category/${category.slug}/${child.slug}`}
+                      href={`${child.slug}`}
                       className="group"
                     >
                       <div className="relative aspect-square overflow-hidden rounded-xl bg-gray-100">

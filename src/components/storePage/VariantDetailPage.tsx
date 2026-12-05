@@ -1,376 +1,406 @@
 
 "use client";
 
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
-
-interface ProductDetails {
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+interface Product {
   id: string;
   name: string;
   slug: string;
-  description: string | null;
-  isFeatured: boolean;
-  brand: {
+  description: string;
+  brand?: {
     name: string;
-    logoUrl: string | null;
-  } | null;
-  categories: {
-    isPrimary: boolean;
-    category: {
-      name: string;
-      parent: { name: string } | null;
-    };
-  }[];
+    slug: string;
+  };
   productAttributes: {
-    attribute: { name: string };
-    attributeValue: { value: string } | null;
-    valueText: string | null;
-    valueNumber: string | null;
-    valueBoolean: boolean | null;
-  }[];
-  productImages: ProductImage[];
-}
-
-interface ProductImage {
-  id: string;
-  imageUrl: string;
-  altText: string | null;
-  sortOrder: number;
-  isPrimary: boolean;
-}
-
-interface Variant {
-  id: string;
-  sku: string;
-  barcode: string | null;
-  weight: string | null;
-  isActive: boolean;
-
-  options: {
-    optionValue: {
-      value: string;
-      option: {
-        name: string;
-        slug: string;
-      };
-    };
-  }[];
-
-  productPrices: {
-    price: string;
-    compareAtPrice: string | null;
-    currency: string;
-  }[];
-
-  productImages: ProductImage[];
-
-  inventories: {
-    quantity: number;
-    reservedQuantity: number;
-    warehouse: {
+    attribute: {
       name: string;
-      city: string | null;
     };
+    attributeValue?: {
+      value: string;
+    } | null;
+    valueText?: string | null;
+    valueNumber?: number | null;
+    valueBoolean?: boolean | null;
   }[];
-
-  product: ProductDetails;
+  productOptions: {
+    id: string;
+    name: string;
+    slug: string;
+    values: {
+      id: string;
+      value: string;
+      slug: string;
+    }[];
+  }[];
+  productVariants: {
+    id: string;
+    sku: string;
+    barcode?: string;
+    weight: string | number;
+    isActive: boolean;
+    options: {
+      optionValue: {
+        id: string;
+        value: string;
+        option: {
+          name: string;
+        };
+      };
+    }[];
+    productPrices: {
+      price: string;
+      compareAtPrice: string | null;
+      currency: string;
+    }[];
+    inventories: {
+      quantity: number;
+      reservedQuantity: number;
+    }[];
+    productImages: {
+      imageUrl: string;
+      altText: string | null;
+    }[];
+  }[];
+  productImages: {
+    imageUrl: string;
+    altText: string | null;
+    variantId: string | null;
+  }[];
 }
 
-export default function VariantDetailsPage({variant}: {variant: Variant}) {
+interface Props {
+  product: any;
+}
 
-  const [selectedImage, setSelectedImage] = useState("");
- 
-  const [error, setError] = useState("");
+export default function ProductDetails({ product }: Props) {
 
- 
-
-
-  if (error || !variant) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        {error || "Product not found"}
-      </div>
-    );
-  }
-
-  const product = variant.product;
-
-  // Combine variant and product-level images
-  const images = [
-    ...variant.productImages,
-    ...product.productImages,
-  ].sort((a, b) => a.sortOrder - b.sortOrder);
-
-  const currentImage =
-    selectedImage || images.find((img) => img.isPrimary)?.imageUrl
-    || images[0]?.imageUrl;
-
-  const price = variant.productPrices[0];
-
-  const currentPrice = Number(price?.price || 0);
-  const comparePrice = Number(price?.compareAtPrice || 0);
-
-  const discount =
-    comparePrice > currentPrice
-      ? Math.round(
-          ((comparePrice - currentPrice) / comparePrice) * 100
-        )
-      : 0;
-
-  const availableStock = variant.inventories.reduce(
-    (total, inventory) =>
-      total + inventory.quantity - inventory.reservedQuantity,
-    0
+  // Get first active variant
+  const firstVariant = product.productVariants.find(
+    (variant:any) => variant.isActive
   );
 
-  const primaryCategory = product.categories.find(
-    (item) => item.isPrimary
-  )?.category;
+  // Set initial selected options from first variant
+  const initialOptions = Object.fromEntries(
+    (firstVariant?.options ?? []).map((item:any) => [
+      item.optionValue.option.name,
+      item.optionValue.value,
+    ])
+  );
+
+  const [selectedOptions, setSelectedOptions] =
+    useState<Record<string, string>>(initialOptions);
+
+  const [quantity, setQuantity] = useState(1);
+
+  // Find variant matching selected options
+  const selectedVariant = useMemo(() => {
+    return product.productVariants.find((variant:any) => {
+      if (!variant.isActive) return false;
+
+      return variant.options.every((item:any) => {
+        const optionName = item.optionValue.option.name;
+        const optionValue = item.optionValue.value;
+
+        return selectedOptions[optionName] === optionValue;
+      }) &&
+        Object.keys(selectedOptions).length === variant.options.length;
+    });
+  }, [product.productVariants, selectedOptions]);
+
+  // Selected variant price
+  const currentPrice = selectedVariant?.productPrices[0];
+
+  const price = currentPrice
+    ? Number(currentPrice.price)
+    : null;
+
+  const compareAtPrice = currentPrice?.compareAtPrice
+    ? Number(currentPrice.compareAtPrice)
+    : null;
+
+  // Selected variant stock
+  const availableStock = selectedVariant?.inventories.reduce(
+    (total:any, inventory:any) =>
+      total +
+      Math.max(
+        0,
+        inventory.quantity - inventory.reservedQuantity
+      ),
+    0
+  ) ?? 0;
+
+  // Selected variant images
+  const images = selectedVariant?.productImages?.length
+    ? selectedVariant.productImages
+    : product.productImages.filter(
+      (image:any) => image.variantId === null
+    );
+
+  const [selectedImage, setSelectedImage] = useState(0);
+
+  // Product attributes
+  const attributes = product.productAttributes.map((item:any) => ({
+    name: item.attribute.name,
+    value:
+      item.attributeValue?.value ??
+      item.valueText ??
+      item.valueNumber?.toString() ??
+      (item.valueBoolean != null
+        ? String(item.valueBoolean)
+        : ""),
+  }));
+
+  // Handle option selection
+  const handleOptionChange = (
+    optionName: string,
+    value: string
+  ) => {
+    setSelectedOptions((previous) => ({
+      ...previous,
+      [optionName]: value,
+    }));
+
+    setSelectedImage(0);
+  };
 
   return (
-    <main className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 py-10">
 
-        {/* Breadcrumb */}
-        <div className="text-sm text-gray-500 mb-8">
-          Home / {primaryCategory?.parent?.name || "Products"}
-          {" / "}
-          {primaryCategory?.name || "Product"}
-          {" / "}
-          {product.name}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+
+        {/* Product Images */}
+        <div>
+          <div className="aspect-square bg-gray-100 rounded-xl overflow-hidden">
+            {images[selectedImage] && (
+              <img
+                src={images[selectedImage].imageUrl}
+                alt={
+                  images[selectedImage].altText ??
+                  product.name
+                }
+                className="w-full h-full object-contain"
+              />
+            )}
+          </div>
+
+          <div className="flex gap-3 mt-4">
+            {images.map((image:any, index:number) => (
+              <button
+                key={index}
+                onClick={() => setSelectedImage(index)}
+                className={`w-20 h-20 border rounded-lg overflow-hidden ${selectedImage === index
+                  ? "border-black"
+                  : "border-gray-200"
+                  }`}
+              >
+                <img
+                  src={image.imageUrl}
+                  alt={image.altText ?? product.name}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+        {/* Product Information */}
+        <div>
 
-          {/* Product Gallery */}
-          <section>
-            <div className="bg-gray-50 rounded-xl overflow-hidden aspect-[4/5] flex items-center justify-center">
-              {currentImage ? (
-                <img
-                  src={currentImage}
-                  alt={product.name}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <div className="text-gray-400">
-                  No product image available
+          <p className="text-sm text-gray-500">
+            {product.brand?.name}
+          </p>
+
+          <h1 className="text-3xl font-semibold mt-2">
+            {product.name}
+          </h1>
+
+          <p className="text-gray-600 mt-3">
+            {product.description}
+          </p>
+
+          {/* Price */}
+          <div className="flex gap-3 items-center mt-6">
+            {price !== null ? (
+              <>
+                <span className="text-2xl font-bold">
+                  {currentPrice.currency} {price}
+                </span>
+
+                {compareAtPrice !== null && (
+                  <span className="line-through text-gray-400">
+                    {currentPrice.currency} {compareAtPrice}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span>Select an available variant</span>
+            )}
+          </div>
+
+          {/* Dynamic Options */}
+          <div className="mt-8 space-y-5">
+
+            {product.productOptions.map((option:any) => (
+              <div key={option.id}>
+
+                <h3 className="font-medium mb-3">
+                  Select {option.name}
+                </h3>
+
+                <div className="flex gap-3 flex-wrap">
+                  {option.values.map((value:any) => {
+
+                    const isSelected =
+                      selectedOptions[option.name] === value.value;
+
+                    return (
+                      <button
+                        key={value.id}
+                        onClick={() =>
+                          handleOptionChange(
+                            option.name,
+                            value.value
+                          )
+                        }
+                        className={`px-5 py-2 border rounded-lg ${isSelected
+                          ? "bg-black text-white border-black"
+                          : "border-gray-300"
+                          }`}
+                      >
+                        {value.value}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
 
-            {/* Thumbnail images */}
-            {images.length > 1 && (
-              <div className="flex gap-3 mt-4 overflow-x-auto">
-                {images.map((image) => (
-                  <button
-                    key={image.id}
-                    onClick={() =>
-                      setSelectedImage(image.imageUrl)
-                    }
-                    className={`w-20 h-24 shrink-0 rounded-lg overflow-hidden border-2 ${
-                      currentImage === image.imageUrl
-                        ? "border-black"
-                        : "border-gray-200"
-                    }`}
-                  >
-                    <img
-                      src={image.imageUrl}
-                      alt={image.altText || product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
               </div>
-            )}
-          </section>
+            ))}
 
-          {/* Product Information */}
-          <section className="space-y-6">
+          </div>
 
-            {/* Brand */}
-            <div className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
-              {product.brand?.name || "Viboo"}
-            </div>
+          {/* Selected Variant Details */}
+          {selectedVariant ? (
+            <div className="mt-6 space-y-2">
 
-            {/* Product Name */}
-            <div>
-              <h1 className="text-3xl font-semibold text-gray-900">
-                {product.name}
-              </h1>
-
-              <p className="text-gray-500 mt-2">
-                {product.description}
+              <p>
+                SKU: {selectedVariant.sku}
               </p>
+
+              <p>
+                Weight: {selectedVariant.weight}
+              </p>
+
+              <p>
+                {availableStock > 0
+                  ? `In Stock (${availableStock})`
+                  : "Out of Stock"}
+              </p>
+
             </div>
-
-            {product.isFeatured && (
-              <span className="inline-block bg-pink-100 text-pink-700 text-xs px-3 py-1 rounded-full">
-                Featured Product
-              </span>
-            )}
-
-            {/* Price */}
-            <div className="flex items-center gap-3">
-              <span className="text-3xl font-bold">
-                ₹{currentPrice.toLocaleString("en-IN")}
-              </span>
-
-              {comparePrice > currentPrice && (
-                <>
-                  <span className="text-lg text-gray-400 line-through">
-                    ₹{comparePrice.toLocaleString("en-IN")}
-                  </span>
-
-                  <span className="text-green-600 font-semibold">
-                    {discount}% OFF
-                  </span>
-                </>
-              )}
-            </div>
-
-            <p className="text-sm text-gray-500">
-              Inclusive of all taxes
+          ) : (
+            <p className="mt-6 text-red-500">
+              This combination is not available.
             </p>
+          )}
 
-            <hr />
-
-            {/* Selected Variant Options */}
-            <div>
-              <h3 className="font-semibold mb-3">
-                Selected options
-              </h3>
-
-              <div className="flex flex-wrap gap-3">
-                {variant.options.map((item, index) => (
-                  <div
-                    key={index}
-                    className="border border-black rounded-lg px-5 py-3"
-                  >
-                    <p className="text-xs text-gray-500">
-                      {item.optionValue.option.name}
-                    </p>
-                    <p className="font-medium">
-                      {item.optionValue.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Stock */}
-            <div>
-              {availableStock > 0 ? (
-                <p className="text-green-600 font-medium">
-                  In Stock ({availableStock} available)
-                </p>
-              ) : (
-                <p className="text-red-600 font-medium">
-                  Out of Stock
-                </p>
-              )}
-            </div>
-
-            {/* Variant information */}
-            <div className="bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
-              <p>
-                <span className="text-gray-500">SKU:</span>{" "}
-                {variant.sku}
-              </p>
-
-              <p>
-                <span className="text-gray-500">Barcode:</span>{" "}
-                {variant.barcode || "N/A"}
-              </p>
-
-              <p>
-                <span className="text-gray-500">Weight:</span>{" "}
-                {variant.weight || "N/A"}
-              </p>
-            </div>
-
-            {/* Product Attributes */}
-            <div>
-              <h3 className="font-semibold text-lg mb-4">
-                Product Details
-              </h3>
-
-              <div className="divide-y">
-                {product.productAttributes.map((item, index) => {
-                  const value =
-                    item.attributeValue?.value ??
-                    item.valueText ??
-                    item.valueNumber ??
-                    (item.valueBoolean !== null
-                      ? String(item.valueBoolean)
-                      : "N/A");
-
-                  return (
-                    <div
-                      key={index}
-                      className="flex justify-between py-3 text-sm"
-                    >
-                      <span className="text-gray-500">
-                        {item.attribute.name}
-                      </span>
-
-                      <span className="font-medium">
-                        {value}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Category */}
-            <div>
-              <h3 className="font-semibold mb-2">
-                Category
-              </h3>
-
-              <p className="text-sm text-gray-600">
-                {product.categories
-                  .map((item) => item.category.name)
-                  .join(", ")}
-              </p>
-            </div>
-
-            {/* Warehouse */}
-            <div>
-              <h3 className="font-semibold mb-3">
-                Availability by warehouse
-              </h3>
-
-              {variant.inventories.map((inventory, index) => (
-                <div
-                  key={index}
-                  className="flex justify-between text-sm py-2 border-b"
-                >
-                  <span>{inventory.warehouse.name}</span>
-                  <span>
-                    {inventory.quantity -
-                      inventory.reservedQuantity}{" "}
-                    units
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Cart integration pending */}
+          {/* Quantity */}
+          <div className="flex items-center gap-4 mt-6">
             <button
-              disabled
-              className="w-full bg-gray-900 text-white py-4 rounded-lg font-semibold opacity-60 cursor-not-allowed"
+              disabled={quantity <= 1}
+              onClick={() =>
+                setQuantity((previous) => previous - 1)
+              }
+              className="border px-4 py-2 rounded"
             >
-              Add to Cart
+              -
             </button>
 
-            <p className="text-xs text-gray-400">
-              Cart functionality will be connected to your cart API.
-            </p>
+            <span>{quantity}</span>
 
-          </section>
+            <button
+              disabled={
+                !selectedVariant ||
+                quantity >= availableStock
+              }
+              onClick={() =>
+                setQuantity((previous) => previous + 1)
+              }
+              className="border px-4 py-2 rounded"
+            >
+              +
+            </button>
+          </div>
+
+          {/* Add to Cart */}
+          <button
+            disabled={
+              !selectedVariant ||
+              availableStock === 0 ||
+              !currentPrice
+            }
+            className="w-full bg-black text-white py-3 rounded-lg mt-6 disabled:opacity-40"
+            onClick={async () => {
+              console.log({
+                productId: product.id,
+                variantId: selectedVariant?.id,
+                quantity,
+              });
+              const addToCart = await fetch(
+                `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/storefront/cart/items`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  credentials: "include",
+                  body: JSON.stringify({
+                    productId: product.id,
+                    variantId: selectedVariant?.id,
+                    quantity: Number(quantity),
+                  }),
+                }
+              );
+
+              const result = await addToCart.json();
+
+              if (addToCart.ok && result.success) {
+                toast.success(result.message);
+              } else {
+                toast.error(result.message || "Something went wrong");
+              }
+            }}
+          >
+            Add to Cart
+          </button>
+
         </div>
       </div>
-    </main>
+
+      {/* Product Attributes */}
+      <div className="mt-16">
+        <h2 className="text-2xl font-semibold mb-5">
+          Product Details
+        </h2>
+
+        <div className="border rounded-lg divide-y">
+          {attributes.map((attribute:any, index:number) => (
+            <div
+              key={index}
+              className="flex justify-between p-4"
+            >
+              <span className="font-medium">
+                {attribute.name}
+              </span>
+
+              <span className="text-gray-600">
+                {attribute.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+    </div>
   );
 }

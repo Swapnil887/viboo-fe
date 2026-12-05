@@ -4,18 +4,16 @@ import { Category } from "@/types/category";
 import ProductListing from "@/components/products/ProductListing";
 import { Product, ProductFilter } from "@/types/product";
 
-async function getProducts({category}:any): Promise<Product[]> {
+async function getProducts({ category, attributes, page }: any): Promise<Product[]> {
   const filter = {
     category: [category],
+    attribute: attributes ? JSON.parse(attributes) : {},
   };
 
-  console.log( `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products/filter?filter=${encodeURIComponent(
-      JSON.stringify(filter),)}`)
-
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products/filter?filter=${encodeURIComponent(
+    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/storefront/products?filter=${encodeURIComponent(
       JSON.stringify(filter),
-    )}`,
+    )}&limit=1&page=${page || 1}`,
   );
 
   if (!response.ok) {
@@ -24,12 +22,12 @@ async function getProducts({category}:any): Promise<Product[]> {
 
   const data = await response.json();
 
-  return Array.isArray(data) ? data : data.products;
+  return Array.isArray(data) ? data : data;
 }
 
-async function getFilters(): Promise<ProductFilter[]> {
+async function getFilters({ category }: any): Promise<ProductFilter[]> {
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/category`,
+    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/storefront/categories/${category}/filters`,
     { cache: "no-store" },
   );
 
@@ -37,14 +35,13 @@ async function getFilters(): Promise<ProductFilter[]> {
     throw new Error("Failed to fetch filters");
   }
 
-  const data = await response.json();
-
-  return Array.isArray(data) ? data : data.data;
+  const fetchedData = await response.json();
+  return fetchedData ? fetchedData.data.filters : [];
 }
 
 async function getCategories(): Promise<Category[]> {
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/category`,
+    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/storefront/categories`,
     {
       cache: "no-store",
     },
@@ -58,38 +55,38 @@ async function getCategories(): Promise<Category[]> {
 
   return data.data;
 }
-type Props = {
+interface Props {
   params: Promise<{
     category: string;
   }>;
-};
 
-export default async function CategoriesPage({ params }: Props) {
+  searchParams: Promise<{
+    page?: string;
+    limit?: string;
+    attributes?: any
+  }>;
+}
+
+export default async function CategoriesPage({ params, searchParams }: Props) {
   const { category } = await params;
-  let products, filters;
-  let categories;
+  const { attributes,page } = await searchParams;
+  // get query params from url
+  let products:any, filters;
+  let categories: Category[] = [];
 
-  if(category == "category"){
+  if (category == "category") {
     categories = await getCategories()
-  }else{
-    [products, filters]= await Promise.all([getProducts({category}), getFilters()]);
+  } else {
+    [products, filters] = await Promise.all([getProducts({ category, attributes, page }), getFilters({ category })]);
   }
-  
-
-  console.log("category:", category);
 
   return category == "category" ? (
     <CategoryListing categories={categories} />
   ) : (
-     <ProductListing
-          products={products}
-          filters={filters}
-          // onApplyFilters={(filters) => {
-          //   console.log("Selected filters:", filters);
-          // }}
-          // onSortChange={(sort) => {
-          //   console.log("Selected sorting:", sort);
-          // }}
-        />
+    <ProductListing
+      products={products?.products}
+      filters={filters}
+      paginationData={products?.pagination}
+    />
   );
 }

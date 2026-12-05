@@ -1,48 +1,29 @@
-import ProductListing from "@/components/products/ProductListing";
-import { Product, ProductFilter } from "@/types/product";
+import ProductDetails from "@/components/storePage/VariantDetailPage";
 
-async function getProducts(): Promise<Product[]> {
-  const filter = {
-    category: ["clothing"],
-  };
+type Props = {
+  params: Promise<{
+    products: string;
+  }>;
+};
 
-  console.log( `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products/5b8bed60-3f74-491b-b36e-6a22ddadd3a6
-    `)
+export default async function ProductVariantPage({ params }: Props) {
+  const { products } = await params;
+  
+  const fetchProductData = async (products: string) => {
+    // Simulate fetching data for the variant
+    const fetchVariantData = await fetch(`${process.env.BACKEND_URL}/api/products/${products}`);
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/products/5b8bed60-3f74-491b-b36e-6a22ddadd3a6
-    `,
-  );
+    if (!fetchVariantData.ok) {
+      throw new Error('Failed to fetch variant data');
+    }
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch products");
+    const data = await fetchVariantData.json();
+
+    return data.data;
   }
 
-  const data = await response.json();
+  let data = await fetchProductData(products)
+ 
 
-  console.log(data,"here")
-
-  return data ;
-}
-
-
-
-export default async function ProductsPage() {
-  const {data}:any = await getProducts()
-
-  console.log(data.productVariants,"data.productVariants")
-
-  return (
-   <ProductListing
-      products={data.productVariants}
-      filters={[]}
-      isProductVariant={true}
-      // onApplyFilters={(filters) => {
-      //   console.log("Selected filters:", filters);
-      // }}
-      // onSortChange={(sort) => {
-      //   console.log("Selected sorting:", sort);
-      // }}
-    />
-  );
+  return <ProductDetails product={data} />;
 }
