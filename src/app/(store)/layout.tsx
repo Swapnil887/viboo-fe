@@ -10,23 +10,23 @@ export default async function StoreLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const userCookie: any = await getUserCookie();
-  const cookieStore = await cookies();
-  const response = await fetch(`${API_URL}/api/storefront/cart`, {
-    method: "GET",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      Cookie: cookieStore.toString(),
-    },
-    cache: "no-store",
-  });
-  const cartData = await response.json();
+  // const userCookie: any = await getUserCookie();
+  // const cookieStore = await cookies();
+  // const response = await fetch(`${API_URL}/api/storefront/cart`, {
+  //   method: "GET",
+  //   credentials: "include",
+  //   headers: {
+  //     "Content-Type": "application/json",
+  //     Cookie: cookieStore.toString(),
+  //   },
+  //   cache: "no-store",
+  // });
+  // const cartData = await response.json();
   return (
     <>
 
       <main>
-        <Navbar cartData={cartData} userCookie={userCookie} />
+        {/* <Navbar cartData={cartData} userCookie={userCookie} /> */}
         {children}
         <Toaster position="bottom-right" richColors />
         <Footer />
