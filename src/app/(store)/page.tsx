@@ -1,6 +1,6 @@
 
 import type { Metadata } from "next";
-import HomePage from "@/components/pages/storeFront/HomePage";
+// import HomePage from "@/components/pages/storeFront/HomePage";
 
 const siteUrl = "https://your-domain.com";
 
@@ -70,44 +70,45 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const fetchHomePageData = async () => {
-    try {
-      const [categoriesResponse, productsResponse] = await Promise.all([
-        fetch(
-          `${process.env.BACKEND_URL}/api/storefront/categories?showcategoryparent=false`
-        ),
-        fetch(
-          `${process.env.BACKEND_URL}/api/storefront/products?filter={"category":["clothing"]}&limit=4`
-        ),
-      ]);
+  // const fetchHomePageData = async () => {
+  //   try {
+  //     const [categoriesResponse, productsResponse] = await Promise.all([
+  //       fetch(
+  //         `${process.env.BACKEND_URL}/api/storefront/categories?showcategoryparent=false`
+  //       ),
+  //       fetch(
+  //         `${process.env.BACKEND_URL}/api/storefront/products?filter={"category":["clothing"]}&limit=4`
+  //       ),
+  //     ]);
 
-      if (!categoriesResponse.ok || !productsResponse.ok) {
-        throw new Error("Failed to fetch homepage data");
-      }
+  //     if (!categoriesResponse.ok || !productsResponse.ok) {
+  //       throw new Error("Failed to fetch homepage data");
+  //     }
 
-      const [categories, products] = await Promise.all([
-        categoriesResponse.json(),
-        productsResponse.json(),
-      ]);
+  //     const [categories, products] = await Promise.all([
+  //       categoriesResponse.json(),
+  //       productsResponse.json(),
+  //     ]);
 
-      return {
-        categories: categories?.data || [],
-        products: products?.products || [],
-      };
-    } catch (error) {
-      console.error("Error fetching homepage data:", error);
+  //     return {
+  //       categories: categories?.data || [],
+  //       products: products?.products || [],
+  //     };
+  //   } catch (error) {
+  //     console.error("Error fetching homepage data:", error);
 
-      return {
-        categories: [],
-        products: [],
-      };
-    }
-  };
+  //     return {
+  //       categories: [],
+  //       products: [],
+  //     };
+  //   }
+  // };
 
-  const { categories, products } = await fetchHomePageData();
+  // const { categories, products } = await fetchHomePageData();
 
   return (
-    <HomePage
+   <>
+    {/* <HomePage
       sectionsData={[
         {
           sectionData: categories.map((category: any) => ({
@@ -138,6 +139,8 @@ export default async function Page() {
         badge: "Popular",
         slug: product?.slug || "",
       }))}
-    />
+    /> */}
+Homepage
+    </>
   );
 }
