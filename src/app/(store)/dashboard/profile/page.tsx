@@ -10,6 +10,8 @@ import {
   Loader2,
   CheckCircle,
   XCircle,
+  LogOut,
+  LogIn,
 } from "lucide-react";
 
 interface Profile {
@@ -29,6 +31,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
@@ -37,6 +40,7 @@ export default function ProfilePage() {
     const fetchProfile = async () => {
       try {
         setLoading(true);
+        setError("");
 
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/users/me`,
@@ -49,13 +53,21 @@ export default function ProfilePage() {
           }
         );
 
+        if (res.status === 401) {
+          setProfile(null);
+          return;
+        }
+
         const data = await res.json();
 
         if (!res.ok) {
           throw new Error(data.message || "Failed to fetch profile");
         }
 
-        // Adjust this path if your API uses a different response structure.
+        if (!data.data) {
+          throw new Error("Invalid profile response");
+        }
+
         setProfile(data.data);
       } catch (err) {
         console.error("Profile fetch failed:", err);
@@ -70,6 +82,34 @@ export default function ProfilePage() {
     fetchProfile();
   }, []);
 
+  // Logout
+  const handleLogout = async () => {
+    try {
+      setLoggingOut(true);
+      setError("");
+
+      const res = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Logout failed");
+      }
+
+      window.location.href = "/login";
+    } catch (err) {
+      console.error("Logout failed:", err);
+      setError(
+        err instanceof Error ? err.message : "Logout failed"
+      );
+      setLoggingOut(false);
+    }
+  };
+
+  // Input changes
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -84,6 +124,7 @@ export default function ProfilePage() {
     setError("");
   };
 
+  // Update profile
   const handleSubmit = async (
     e: React.FormEvent<HTMLFormElement>
   ) => {
@@ -96,7 +137,6 @@ export default function ProfilePage() {
       setSuccess(false);
       setError("");
 
-      // Replace with your actual profile update endpoint/method.
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/users/me`,
         {
@@ -120,7 +160,6 @@ export default function ProfilePage() {
         throw new Error(data.message || "Profile update failed");
       }
 
-      // Update local state with the latest API response.
       if (data.data) {
         setProfile(data.data);
       }
@@ -139,6 +178,7 @@ export default function ProfilePage() {
   const inputClass =
     "w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-pink-500 focus:ring-2 focus:ring-pink-100";
 
+  // Loading state
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -147,21 +187,41 @@ export default function ProfilePage() {
     );
   }
 
+  // Not logged in
   if (!profile) {
     return (
-      <div className="rounded-xl border bg-white p-8 text-center">
-        <p className="font-medium text-gray-800">
-          Unable to load your profile.
-        </p>
-        <p className="mt-2 text-sm text-red-500">
-          {error}
-        </p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-4 rounded-lg bg-pink-600 px-5 py-2 text-sm font-semibold text-white"
-        >
-          Try Again
-        </button>
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="w-full max-w-md rounded-2xl border bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-pink-100">
+            <UserRound size={30} className="text-pink-600" />
+          </div>
+
+          <h2 className="mt-5 text-xl font-bold text-gray-900">
+            {error ? "Unable to load your profile" : "Login Required"}
+          </h2>
+
+          <p className="mt-2 text-sm text-gray-500">
+            {error ||
+              "Please login to view and manage your profile."}
+          </p>
+
+          {error ? (
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-6 rounded-lg bg-pink-600 px-6 py-3 text-sm font-semibold text-white hover:bg-pink-700"
+            >
+              Try Again
+            </button>
+          ) : (
+            <button
+              onClick={() => (window.location.href = "/login")}
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-pink-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-pink-700"
+            >
+              <LogIn size={17} />
+              Login
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -170,14 +230,42 @@ export default function ProfilePage() {
     <div className="mx-auto max-w-4xl space-y-7">
 
       {/* Heading */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          My Profile
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Manage your personal information and account details.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            My Profile
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage your personal information and account details.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {loggingOut ? (
+            <>
+              <Loader2 size={17} className="animate-spin" />
+              Logging out...
+            </>
+          ) : (
+            <>
+              <LogOut size={17} />
+              Logout
+            </>
+          )}
+        </button>
       </div>
+
+      {/* Logout Error */}
+      {error && (
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+          {error}
+        </p>
+      )}
 
       {/* Profile Card */}
       <div className="rounded-xl border bg-white p-6">
@@ -376,7 +464,6 @@ export default function ProfilePage() {
 
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t p-5 sm:px-6">
-
           <div>
             {success && (
               <p className="flex items-center gap-2 text-sm font-medium text-green-600">
@@ -394,7 +481,7 @@ export default function ProfilePage() {
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || loggingOut}
             className="flex items-center gap-2 rounded-lg bg-pink-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? (

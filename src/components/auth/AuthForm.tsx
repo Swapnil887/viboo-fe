@@ -67,11 +67,11 @@ export default function AuthForm({ mode }: { mode: Mode }) {
 
     return (
         <>
-        <div onClick={async () => {
+        {/* <div onClick={async () => {
         const res = await fetch(`${API_URL}/api/users/me`, { credentials: "include" });
         const data = await res.json();
         console.log(data);
-      }}>me</div>
+      }}>me</div> */}
         <form
             onSubmit={handleSubmit}
             className="w-full max-w-md bg-white rounded-xl shadow-sm p-8 space-y-4"

@@ -9,12 +9,16 @@ const fetchResources = async (resources: String) => {
         : resources == "attributes"
           ? `${process.env.BACKEND_URL}/api/attributes`
           : resources == "category"
-            ? `${process.env.BACKEND_URL}/api/category`
-            : `${process.env.BACKEND_URL}/api/${resources}`,
+            ? `${process.env.BACKEND_URL}/api/category` :
+            resources == "orders"
+              ? `${process.env.BACKEND_URL}/api/storefront/orders/admin`
+              : resources == "users"
+                ? `${process.env.BACKEND_URL}/api/users/admin` : `${process.env.BACKEND_URL}/api/${resources}`,
     );
     const resourceData = resourceDataResponse
       ? await resourceDataResponse?.json()
       : false;
+
 
 
     if (resourceData && resourceData.success) {

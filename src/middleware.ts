@@ -4,10 +4,19 @@ import { getUserCookie } from "./lib/cookies";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  // const isLoggedIn = await getUserCookie()
+  const isLoggedIn = await getUserCookie()
+  console.log("isLoggedIn", isLoggedIn)
+  const isAuthPage = pathname.startsWith("/auth");
+  const isAdminPage = pathname.startsWith("/admin")
+  const isDashboardPage = pathname.startsWith("/dashboard")
 
-  // const isAuthPage = pathname.startsWith("/auth");
-  
+
+  // // Not logged in, trying to open a protected page
+  // if ((isLoggedIn && isAdminPage && isLoggedIn.role != "ADMIN") || (isAdminPage && !isLoggedIn)) {
+
+  //   return NextResponse.redirect(new URL("/", req.url));
+  // }
+
   // // Not logged in, trying to open a protected page
   // if (!isLoggedIn && !isAuthPage) {
   //   const url = new URL("/auth/login", req.url);
@@ -15,10 +24,16 @@ export async function middleware(req: NextRequest) {
   //   return NextResponse.redirect(url);
   // }
 
+   if(!isLoggedIn && isDashboardPage){
+     const url = new URL("/auth/login", req.url);
+    url.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(url);
+   }
+
   // // Already logged in, trying to open login/signup
-  // if (isLoggedIn && isAuthPage) {
-  //   return NextResponse.redirect(new URL("/", req.url));
-  // }
+  if (isLoggedIn && isAuthPage) {
+    return NextResponse.redirect(new URL("/", req.url));
+  }
 
   return NextResponse.next();
 }

@@ -171,6 +171,92 @@ const getColumns = (resource: string): TableColumn[] => {
         dateColumn("createdAt", "Created At"),
       ];
 
+
+    // ----------------------------------------------
+    // USERS
+    // ----------------------------------------------
+
+    case "users":
+      return [
+        {
+          key: "id",
+          header: "User ID",
+          accessorKey: "id",
+          searchable: true,
+          sortable: false,
+          cell: (row) => (
+            <span className="font-mono text-xs text-muted-foreground">
+              {row?.id?.slice(0, 8) ?? "—"}
+            </span>
+          ),
+        },
+        {
+          key: "name",
+          header: "User",
+          searchable: true,
+          sortable: true,
+          cell: (row) => (
+            <div className="flex flex-col">
+              <span className="font-medium">
+                {[row?.firstName, row?.lastName].filter(Boolean).join(" ") || "—"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {row?.email ?? "—"}
+              </span>
+            </div>
+          ),
+        },
+        textColumn("phone", "Phone", { sortable: false }),
+        {
+          key: "role",
+          header: "Role",
+          searchable: true,
+          sortable: true,
+          cell: (row) => (
+            <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
+              {row?.role ?? "—"}
+            </span>
+          ),
+        },
+        {
+          key: "verification",
+          header: "Verification",
+          searchable: false,
+          sortable: false,
+          cell: (row) => (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs">
+                Email:{" "}
+                <span className={row?.isEmailVerified ? "text-green-600" : "text-muted-foreground"}>
+                  {row?.isEmailVerified ? "Verified" : "Not verified"}
+                </span>
+              </span>
+              <span className="text-xs">
+                Google:{" "}
+                <span className={row?.isGoogleVerified ? "text-green-600" : "text-muted-foreground"}>
+                  {row?.isGoogleVerified ? "Verified" : "Not verified"}
+                </span>
+              </span>
+            </div>
+          ),
+        },
+        {
+          key: "orders",
+          header: "Orders",
+          accessorFn: (row) => row?._count?.orders ?? 0,
+          searchable: false,
+          sortable: false,
+          cell: (row) => (
+            <span className="font-medium tabular-nums">
+              {row?._count?.orders ?? 0}
+            </span>
+          ),
+        },
+        statusColumn("isActive", "Status"),
+        dateColumn("createdAt", "Joined At"),
+      ];
+
+
     // ----------------------------------------------
     // BRAND
     // ----------------------------------------------
@@ -199,6 +285,129 @@ const getColumns = (resource: string): TableColumn[] => {
         textColumn("slug", "Slug", { sortable: true }),
         statusColumn("isActive", "Status"),
         dateColumn("createdAt", "Created At"),
+      ];
+
+    // ----------------------------------------------
+    // ORDERS
+    // ----------------------------------------------
+
+    case "orders":
+      return [
+        idColumn("Order ID"),
+        {
+          key: "orderNumber",
+          header: "Order Number",
+          accessorKey: "orderNumber",
+          sortable: true,
+          searchable: true,
+          cell: (row) => (
+            <span className="font-medium">
+              {row?.orderNumber ?? "—"}
+            </span>
+          ),
+        },
+        {
+          key: "customer",
+          header: "Customer",
+          accessorFn: (row) =>
+            `${row?.shippingFirstName ?? ""} ${row?.shippingLastName ?? ""}`.trim(),
+          searchable: true,
+          cell: (row) => (
+            <div className="flex flex-col">
+              <span className="font-medium">
+                {row?.shippingFirstName} {row?.shippingLastName ?? ""}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {row?.shippingPhone ?? "—"}
+              </span>
+            </div>
+          ),
+        },
+        {
+          key: "items",
+          header: "Items",
+          accessorFn: (row) =>
+            row?.items?.reduce(
+              (total: any, item: any) => total + (item?.quantity ?? 0),
+              0
+            ) ?? 0,
+          sortable: true,
+          cell: (row) => (
+            <span>
+              {row?.items?.reduce(
+                (total: any, item: any) => total + (item?.quantity ?? 0),
+                0
+              ) ?? 0}{" "}
+              Items
+            </span>
+          ),
+        },
+        {
+          key: "totalAmount",
+          header: "Total Amount",
+          accessorKey: "totalAmount",
+          sortable: true,
+          cell: (row) => (
+            <span className="font-semibold">
+              {row?.currency === "INR" ? "₹" : `${row?.currency ?? ""} `}
+              {Number(row?.totalAmount ?? 0).toLocaleString("en-IN")}
+            </span>
+          ),
+        },
+        {
+          key: "paymentMethod",
+          header: "Payment",
+          accessorKey: "paymentMethod",
+          sortable: true,
+          cell: (row) => (
+            <Badge variant="secondary">
+              {row?.paymentMethod ?? "N/A"}
+            </Badge>
+          ),
+        },
+        {
+          key: "paymentStatus",
+          header: "Payment Status",
+          accessorKey: "paymentStatus",
+          sortable: true,
+          cell: (row) => {
+            const variants: any = {
+              PAID: "default",
+              PENDING: "outline",
+              FAILED: "destructive",
+              REFUNDED: "secondary",
+            };
+
+            return (
+              <Badge variant={variants[row?.paymentStatus] ?? "outline"}>
+                {row?.paymentStatus ?? "UNKNOWN"}
+              </Badge>
+            );
+          },
+        },
+        {
+          key: "status",
+          header: "Order Status",
+          accessorKey: "status",
+          sortable: true,
+          cell: (row) => {
+            const variants: any = {
+              PENDING: "outline",
+              CONFIRMED: "default",
+              PROCESSING: "secondary",
+              SHIPPED: "secondary",
+              DELIVERED: "default",
+              CANCELLED: "destructive",
+            };
+
+            return (
+              <Badge variant={variants[row?.status] ?? "outline"}>
+                {row?.status ?? "UNKNOWN"}
+              </Badge>
+            );
+          },
+        },
+        dateColumn("createdAt", "Order Date"),
       ];
 
     // ----------------------------------------------
@@ -405,9 +614,9 @@ export default function ResourcesLandingPage({
         addButton={
           resources
             ? {
-                label: `Add ${resources}`,
-                onClick: () => router.push(`/admin/${resources}/create`),
-              }
+              label: `Add ${resources}`,
+              onClick: () => router.push(`/admin/${resources}/create`),
+            }
             : undefined
         }
         onRowClick={handleNavigate}
