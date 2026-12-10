@@ -8,7 +8,7 @@ type Props = {
 
 export default async function ProductVariantPage({ params }: Props) {
   const { products } = await params;
-  
+  console.log("products",products)
   const fetchProductData = async (products: string) => {
     // Simulate fetching data for the variant
     const fetchVariantData = await fetch(`${process.env.BACKEND_URL}/api/products/${products}`);

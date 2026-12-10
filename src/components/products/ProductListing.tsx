@@ -160,11 +160,13 @@ export default function ProductListing({
         </div>
       </div>
 
-      <Pagination
-        currentPage={paginationData?.currentPage || 1}
-        totalPages={paginationData?.totalPages || 7}
-        onPageChange={handlePageChange}
-      />
+      {paginationData && (
+        <Pagination
+          currentPage={paginationData?.currentPage}
+          totalPages={paginationData?.totalPages}
+          onPageChange={handlePageChange}
+        />
+      )}
     </main>
   );
 }

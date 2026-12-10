@@ -5,11 +5,11 @@ const footerLinks = [
   {
     title: "Shop",
     links: [
-      { label: "Boys", href: "/collections/boys" },
-      { label: "Girls", href: "/collections/girls" },
-      { label: "Clothing", href: "/collections/clothing" },
-      { label: "Accessories", href: "/collections/accessories" },
-      { label: "New Arrivals", href: "/collections/new-arrivals" },
+      { label: "Boys", href: "/boys" },
+      { label: "Girls", href: "/girls" },
+      { label: "Clothing", href: "/clothing" },
+      { label: "Accessories", href: "/accessories" },
+      { label: "New Arrivals", href: "/new-arrivals" },
     ],
   },
   {
